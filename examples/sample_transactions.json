@@ -1,0 +1,4 @@
+{"_note":"DEMO DATA - fictional transactions for illustration only",
+ "transactions":[
+  {"account_id":"demo-acct-1","amount":450,"merchant":"Demo Groceries","merchant_category":"groceries","device_id":"demo-device-A","country":"IN"},
+  {"account_id":"demo-acct-1","amount":90000,"merchant":"Demo Crypto Exchange","merchant_category":"crypto","device_id":"demo-device-X","country":"GB"}]}
