@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fraud Detection Engine</title><style>
+body{font-family:system-ui,sans-serif;margin:0;background:#0b1220;color:#e8eef7}header{padding:28px 5vw;background:linear-gradient(120deg,#7c2d12,#831843)}
+main{padding:20px 5vw;max-width:1100px;margin:auto}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card{background:#131e33;border:1px solid #263650;border-radius:14px;padding:16px;margin:10px 0}.big{font-size:30px;font-weight:700}
+button{background:#f97316;border:0;border-radius:8px;padding:9px 14px;font-weight:600;cursor:pointer}input,select{padding:9px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;margin:4px}
+pre{white-space:pre-wrap;word-break:break-all;background:#0f172a;padding:14px;border-radius:10px;max-height:420px;overflow:auto}
+.muted{color:#94a3b8}.block{color:#f87171}.review{color:#fbbf24}.allow{color:#34d399}</style></head>
+<body><header><h1>AI Fraud Detection Engine</h1><p>Rules engine + statistical anomaly scoring with explainable risk scores, alert cases and analytics. Demo data is fictional.</p></header>
+<main><section class="cards" id="stats"></section>
+<h2>Assess a transaction</h2>
+<input id="acct" value="demo-acct-1001"><input id="amt" type="number" value="75000">
+<select id="cat"><option>retail</option><option>crypto</option><option>gift_cards</option><option>gambling</option><option>groceries</option></select>
+<input id="device" value="demo-device-A"><button onclick="assess()">Assess</button><pre id="out">Result appears here…</pre>
+<h2>Alert cases (highest risk first)</h2><div id="cases"></div>
+<h2>Analytics</h2><pre id="analytics"></pre></main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function j(u,o){const r=await fetch(u,o);return r.json()}
+async function init(){const a=await j('/api/analytics');
+ $('stats').innerHTML=[['Transactions',a.transactions],['Flag rate',(a.flag_rate*100).toFixed(1)+'%'],['Block rate',(a.block_rate*100).toFixed(1)+'%'],['Avg risk',a.avg_risk_score],['Flagged amount','₹'+a.flagged_amount.toLocaleString()]]
+ .map(([k,v])=>`<div class="card"><div class="muted">${esc(k)}</div><div class="big">${esc(v)}</div></div>`).join('');
+ $('analytics').textContent=JSON.stringify(a,null,2);
+ const cases=await j('/api/cases');
+ $('cases').innerHTML=cases.map(c=>`<div class="card"><b class="${esc(c.decision)}">${esc(String(c.decision).toUpperCase())}</b> · score ${esc(c.risk_score)} · ${esc(c.account_id)} · status ${esc(c.status)}<br>
+ <span class="muted">${c.reasons.map(r=>esc(r.rule)+' (+'+esc(r.points)+')').join(' · ')}</span><br>
+ <button data-case="${esc(c.id)}" data-status="investigating">Investigate</button> <button data-case="${esc(c.id)}" data-status="resolved">Resolve</button> <button data-case="${esc(c.id)}" data-status="dismissed">Dismiss</button></div>`).join('')||'<p class="muted">No cases — run with --seed-demo</p>';}
+async function assess(){const r=await j('/api/transactions',{method:'POST',headers:{'Content-Type':'application/json'},
+ body:JSON.stringify({account_id:$('acct').value,amount:+$('amt').value,merchant_category:$('cat').value,device_id:$('device').value,merchant:'Demo Merchant'})});
+ $('out').textContent=JSON.stringify(r,null,2);init();}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('button[data-case]'); if(!b)return;
+ await j('/api/cases/'+encodeURIComponent(b.dataset.case)+'/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:b.dataset.status})});init();});
+init();
+</script></body></html>
